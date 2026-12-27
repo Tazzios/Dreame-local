@@ -1,0 +1,42 @@
+# Beispiel-Konfiguration fuer MediaMTX als lokalen Medienserver (RTMP -> RTSP/HLS)
+logLevel: info
+
+# On-Demand-Trigger via dreame-local beim Lesen (alle LAN-Clients erlaubt)
+authMethod: http
+authHTTPAddress: http://dreame-local:8099/api/camera/mtx-auth
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
+  - action: publish
+
+api: yes
+apiAddress: :9997
+
+rtmp: yes
+rtmpAddress: :1935
+
+rtsp: yes
+rtspAddress: :8554
+
+hls: yes
+hlsAddress: :8888
+hlsAlwaysRemux: yes
+# mpegts sorgt fuer stabile Wiedergabe auch in mobilem Chrome ueber HTTP
+hlsVariant: mpegts
+hlsSegmentDuration: 1s
+hlsSegmentCount: 5
+
+webrtc: no
+srt: no
+moq: no
+
+pathDefaults:
+  record: no
+  recordPath: /recordings/%path/%Y-%m-%d_%H-%M-%S
+  recordFormat: fmp4
+  recordDeleteAfter: 168h
+
+paths:
+  vacuum:
+  all_others:

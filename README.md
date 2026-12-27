@@ -443,6 +443,9 @@ Roboter ─TLS/MQTT───►│ :19973 Broker                 │
 
 Mehr Hintergrund, Messungen und die Reverse-Engineering-Notizen:
 [`docs/FINDINGS.md`](docs/FINDINGS.md).
+Dokumentation zur lokalen Kamera (100-%-Offline-Fotos/MJPEG/MP4 sowie
+optionales 30-fps-Hybrid-RTMP/MediaMTX für Modelle wie den L20 Ultra):
+[`docs/CAMERA.md`](docs/CAMERA.md).
 
 ---
 
@@ -473,6 +476,7 @@ Mehr Hintergrund, Messungen und die Reverse-Engineering-Notizen:
 │   ├── requirements.txt
 │   └── app/                 # Broker, Protokoll, HA-Bridge, Web-UI, Mapping
 ├── docs/FINDINGS.md         # Reverse-Engineering-Notizen
+├── docs/CAMERA.md           # Lokale Kamera (Offline-Fotos/MJPEG & Hybrid-RTMP)
 └── tools/                   # Forschungs-Skripte (Capture, eMudhra, MQTT-Observer)
 ```
 
@@ -761,8 +765,14 @@ Useful REST calls:
 GET  http://<HA-IP>:8099/api/state
 GET  http://<HA-IP>:8099/api/diagnostics
 GET  http://<HA-IP>:8099/api/mapcheck
+GET  http://<HA-IP>:8099/api/camera/snapshot.jpg
+GET  http://<HA-IP>:8099/api/camera/mjpeg?fps=2
 POST http://<HA-IP>:8099/api/command   {"action":"start"}
 ```
+
+For camera-equipped models (tested on the L20 Ultra, `dreame.vacuum.r2253c`),
+see [`docs/CAMERA.md`](docs/CAMERA.md) for 100 % offline snapshots/MJPEG/MP4
+and optional local 30 fps LinkVisual/MediaMTX streaming.
 
 ### 9. Troubleshooting
 

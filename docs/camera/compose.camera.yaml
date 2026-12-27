@@ -1,0 +1,52 @@
+# Beispiel-Stack fuer Standalone-Docker (dreame-local + optionales MediaMTX)
+# Platzhalter (<...>) vor dem Start an das eigene LAN anpassen.
+services:
+  dreame-local:
+    build:
+      context: ../../dreame_local
+      dockerfile: Dockerfile
+    container_name: dreame-local
+    restart: unless-stopped
+    ports:
+      - "19973:19973"   # Geraete-MQTT (TLS)
+      - "13267:13267"   # Lokale Dreame-API
+      - "8099:8099"     # Web-UI & Kamera-API
+      - "8443:8443"     # HTTPS-Upload
+      - "19980:19980"   # HTTP-Upload (Karten + Kamera-Fotos)
+      - "8600:8600"     # Optionaler RTMP-Decrypt-Shim (nur fuer Hybrid 30 fps)
+    environment:
+      DEVICE_NAME: "Dreame"
+      DEVICE_MODEL: "dreame.vacuum.r2253c"
+      DEVICE_IP: "<ROBOT_IP>"
+      REGION: "eu"
+      LAN_IP: "<SERVER_IP>"
+      UPLOAD_SCHEME: "http"
+      LOG_LEVEL: "info"
+      # --- Kamera Modus 1 (100 % Offline: Fotos, MJPEG, lokale MP4) ---
+      # Entweder 4-stelligen Video-PIN direkt oder SHA-256-Hash (CAMERA_OLDCODE) setzen:
+      CAMERA_PIN: "<4_DIGIT_VIDEO_PIN>"
+      # --- Kamera Modus 2 (Optional: Hybrid 30 fps H.264 -> MediaMTX) ---
+      CAMERA_RTMP: "true"
+      MTX_HOST: "mediamtx"
+      MTX_API_HOST: "mediamtx"
+      MTX_PATH: "vacuum"
+      MTX_RTSP_PORT: "8655"
+      MTX_HLS_PORT: "8888"
+      # LinkVisual iotId / Zugangsdaten am besten in ./data/camera_credentials.env ablegen
+      # (chmod 600), statt direkt in der Compose-Datei zu speichern.
+    volumes:
+      - ./data:/data
+      - ./share:/share
+
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    container_name: dreame-mediamtx
+    restart: unless-stopped
+    ports:
+      - "1935:1935"
+      - "8655:8554"
+      - "8888:8888"
+      - "9997:9997"
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+      - ./data/recordings:/recordings

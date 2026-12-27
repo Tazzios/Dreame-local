@@ -190,6 +190,8 @@ class Device:
         self.last_seen = 0.0
         self.listeners: list[Callable[[], Awaitable[None]]] = []
         self.firmware_log: dict[str, Any] = {}
+        self.photo_keys: dict[str, str] = {}
+        self.photo_waiters: list[asyncio.Future[tuple[str, bytes]]] = []
         # Robot events (event_occured), served as cloud history
         # (/iotstatus/history). The HACS integration builds its cleaning
         # history from the STATUS event (siid 4, eiid 1).
@@ -448,6 +450,40 @@ class Device:
                 log.info("Upload-URLs erzeugt: %d, z.B. %s", len(urls), urls[0].get("url"))
             events.add("presigned_urls", indexes=idx, base=self.upload_base)
             await self._publish(self.result_topic, json.dumps({"id": mid, "result": {"urls": urls}}))
+            return
+
+        if method == "oss_upload_url" and isinstance(params, dict):
+            # Kamera- und Hindernis-Fotos: der Roboter fordert eine PUT-URL
+            # fuer /data/record/*.jpg an und erwartet zwingend den Wrapper
+            # {"result": {"urlMsg": {...}}} (flache Antworten werden ignoriert).
+            raw = str(params.get("filename") or params.get("key") or "photo.jpg")
+            base = raw.split("/")[-1].split(",")[0] or "photo.jpg"
+            safe = re.sub(r"[^A-Za-z0-9._-]", "_", base)
+            entry = self._upload_entry(f"obstacles/{safe}", prefix="upload")
+            if not self.upload_base:
+                log.warning(
+                    "oss_upload_url angefragt, aber lan_ip/upload_port fehlen – "
+                    "der Roboter kann keine Fotos hochladen"
+                )
+            url = entry.get("url", "")
+            exp = entry.get("expires_time", int(time.time()) + 3600)
+            req_key = str(params.get("key") or "")
+            url_msg = {
+                "url": url,
+                "method": "PUT",
+                "ok": bool(entry.get("ok")),
+                "ossId": int(time.time() * 1_000_000),
+                "obj_name": str(params.get("filename") or entry.get("obj_name") or safe),
+                "expires_time": exp,
+                "pwd": req_key or entry.get("pwd", ""),
+            }
+            if req_key:
+                self.photo_keys[safe] = req_key
+                while len(self.photo_keys) > 100:
+                    self.photo_keys.pop(next(iter(self.photo_keys)))
+            log.info("oss_upload_url -> %s (filename=%s)", url, params.get("filename"))
+            events.add("oss_upload_url", filename=params.get("filename"), url=url)
+            await self._publish(self.result_topic, json.dumps({"id": mid, "result": {"urlMsg": url_msg}}))
             return
 
         log.debug("Query unbeantwortet: %s %s", method, params)

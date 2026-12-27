@@ -21,6 +21,7 @@ import aiohttp
 from aiohttp import web
 
 from api import DreameApi
+from camera import handle_obstacle_upload
 from certutil import ensure_api_cert, export_ca, resolve_material
 import events
 from broker import MqttBroker
@@ -68,6 +69,23 @@ def load_options() -> dict:
         "api_port",
         "mac",
         "log_level",
+        "camera_pin",
+        "camera_oldcode",
+        "camera_channel",
+        "camera_area",
+        "camera_rtmp",
+        "camera_rtmp_port",
+        "camera_keepalive_s",
+        "camera_max_duration_s",
+        "camera_idle_stop_s",
+        "camera_dreame_user",
+        "camera_dreame_pass",
+        "camera_cred_file",
+        "mtx_host",
+        "mtx_api_host",
+        "mtx_path",
+        "mtx_rtsp_port",
+        "mtx_hls_port",
     ):
         env = os.environ.get(key.upper())
         if env:
@@ -132,6 +150,8 @@ async def upload_server(
                 f.write(chunk)
                 size += len(chunk)
         tmp.replace(target)
+        if name.startswith("obstacles/") and name.endswith(".jpg"):
+            size = handle_obstacle_upload(device, target, name)
         ulog.info("Upload gespeichert: %s (%d Bytes)", target, size)
         events.add("upload", name=name, size=size)
         if on_upload:
@@ -461,7 +481,7 @@ async def amain() -> int:
         device.listeners.append(_on_state)
         ha.start()
 
-    web_ui = Web(device, web_port, data_dir, clients_fn=broker.clients, version=VERSION)
+    web_ui = Web(device, web_port, data_dir, clients_fn=broker.clients, version=VERSION, opts=opts)
     api = DreameApi(
         device,
         api_port,

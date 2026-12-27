@@ -4,7 +4,7 @@ FROM ${BUILD_FROM}
 ENV LANG=C.UTF-8 \
     PYTHONUNBUFFERED=1
 
-RUN apk add --no-cache python3 py3-pip \
+RUN apk add --no-cache python3 py3-pip ffmpeg \
  && python3 -m venv /opt/venv
 
 COPY requirements.txt /tmp/requirements.txt

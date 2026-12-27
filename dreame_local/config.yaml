@@ -20,11 +20,13 @@ ports:
   13267/tcp: 13267
   8443/tcp: 8443
   19980/tcp: 19980
+  8600/tcp: null
 ports_description:
   19973/tcp: Dreame-Geraete-MQTT (DNS-Rewrite hierher)
   13267/tcp: Dreame-Cloud-API (DNS-Rewrite eu.iot.dreame.tech hierher)
   8443/tcp: HTTPS-Upload (Karten/Logs)
-  19980/tcp: HTTP-Upload (Karten/Logs, Standard)
+  19980/tcp: HTTP-Upload (Karten/Logs/Kamera-Fotos, Standard)
+  8600/tcp: Optionaler RTMP-Decrypt-Shim fuer Hybrid-30fps-Kamera (MediaMTX)
 options:
   device_did: ""
   device_uid: ""
@@ -53,6 +55,16 @@ options:
   api_cert: ""
   api_key: ""
   log_level: info
+  camera_pin: ""
+  camera_oldcode: ""
+  camera_rtmp: false
+  camera_rtmp_port: 8600
+  camera_channel: ""
+  camera_area: "4"
+  mtx_host: ""
+  mtx_path: vacuum
+  mtx_rtsp_port: 8554
+  mtx_hls_port: 8888
 schema:
   device_did: str
   device_uid: str
@@ -81,3 +93,13 @@ schema:
   api_cert: str
   api_key: str
   log_level: list(debug|info|warning|error)
+  camera_pin: password?
+  camera_oldcode: password?
+  camera_rtmp: bool?
+  camera_rtmp_port: port?
+  camera_channel: str?
+  camera_area: str?
+  mtx_host: str?
+  mtx_path: str?
+  mtx_rtsp_port: port?
+  mtx_hls_port: port?

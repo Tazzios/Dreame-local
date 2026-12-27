@@ -15,6 +15,7 @@ from typing import Any
 from aiohttp import web
 
 import events
+from camera import register_camera
 from device import Device, MODE, SUCTION, WATER, upload_root
 from maps import load_map_list
 from paths import safe_path
@@ -60,7 +61,8 @@ input,select,textarea{font:inherit;padding:8px;border-radius:8px;border:1px soli
 <div class="row"><button id="refresh">Aktualisieren</button>
 <button id="mapreq">Karte anfordern</button>
 <button id="mapcheck">Karte prüfen</button>
-<a href="rooms" style="align-self:center">Karte &amp; Räume →</a></div>
+<a href="rooms" style="align-self:center">Karte &amp; Räume →</a>
+<a href="camera" style="align-self:center">Kamera →</a></div>
 <pre id="log"></pre>
 <h3 style="font-size:1rem">Diagnose</h3>
 <pre id="diag">…</pre>
@@ -457,12 +459,14 @@ class Web:
         data_dir: Path | None = None,
         clients_fn=None,
         version: str = "",
+        opts: dict[str, Any] | None = None,
     ) -> None:
         self.dev = device
         self.clients_fn = clients_fn
         self.version = version
         self.port = port
         self.data_dir = data_dir or Path("/data")
+        self.opts = opts or {}
         self.app = web.Application(
             client_max_size=512 * 1024 * 1024,
             middlewares=[ingress_middleware, no_cache],
@@ -483,8 +487,10 @@ class Web:
                 web.put("/upload/{name:.*}", self.upload),
             ]
         )
+        self.camera = register_camera(self.app, self.dev, self.data_dir, opts=self.opts)
 
     async def start(self) -> None:
+        self.camera.start()
         runner = web.AppRunner(self.app)
         await runner.setup()
         site = web.TCPSite(runner, "0.0.0.0", self.port)

@@ -18,6 +18,7 @@ from homeassistant.core import HomeAssistant
 from .ca import find_ca, install_ca, reset_dreame_store
 from .const import DOMAIN
 from .httpdns import install_httpdns_guard
+from .map_image import install_map_image_fix
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -55,6 +56,14 @@ async def _guard(hass: HomeAssistant) -> bool:
     return guarded
 
 
+async def _fix_map_image(hass: HomeAssistant) -> None:
+    try:
+        if await hass.async_add_executor_job(install_map_image_fix):
+            _LOGGER.info("Kartenbild der Dreame-Vacuum-Integration angepasst")
+    except Exception as exc:  # pragma: no cover - abhaengig von der Integration
+        _LOGGER.warning("Kartenbild nicht angepasst: %s", exc)
+
+
 async def _reload_dreame(hass: HomeAssistant) -> None:
     for entry in hass.config_entries.async_entries("dreame_vacuum"):
         try:
@@ -79,8 +88,10 @@ async def _wait_for_ca(hass: HomeAssistant) -> None:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     needs_reload = await _apply(hass)
+    await _fix_map_image(hass)
 
     async def _after_start(_event) -> None:
+        await _fix_map_image(hass)
         # Wurde die Integration erst nach der Bridge geladen, fehlt die
         # HTTPDNS-Sperre noch; dann jetzt setzen und neu laden.
         if await _guard(hass) or needs_reload:
@@ -92,7 +103,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     else:
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _after_start)
 
-    if find_ca() is None:
+    if await hass.async_add_executor_job(find_ca) is None:
         hass.async_create_task(_wait_for_ca(hass))
     return True
 
